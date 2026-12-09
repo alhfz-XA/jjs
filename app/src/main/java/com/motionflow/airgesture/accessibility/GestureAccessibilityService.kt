@@ -115,19 +115,19 @@ class GestureAccessibilityService : AccessibilityService() {
      * Scroll gestures are performed in the center area of the active display.
      * A page-scroll-down command moves a finger upward; scroll-up does the reverse.
      */
-    private fun dispatchScrollGesture(scrollTowardTop: Boolean): Boolean {
+        private fun dispatchScrollGesture(scrollTowardTop: Boolean): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val metrics = readDisplayMetrics() ?: return false
         val centerX = metrics.widthPixels * 0.5f
-        val upperY = metrics.heightPixels * 0.18f
-        val lowerY = metrics.heightPixels * 0.8f
+        val upperY = metrics.heightPixels * 0.16f
+        val lowerY = metrics.heightPixels * 0.82f
         val startY = if (scrollTowardTop) lowerY else upperY
         val endY = if (scrollTowardTop) upperY else lowerY
         val path = Path().apply {
             moveTo(centerX, startY)
             lineTo(centerX, endY)
         }
-        val stroke = GestureDescription.StrokeDescription(path, 0L, 240L)
+        val stroke = GestureDescription.StrokeDescription(path, 0L, 220L)
         val description = GestureDescription.Builder().addStroke(stroke).build()
         return try {
             dispatchGesture(
@@ -148,6 +148,7 @@ class GestureAccessibilityService : AccessibilityService() {
             false
         }
     }
+}
 
     private fun readDisplayMetrics(): DisplayMetrics? {
         return try {
