@@ -5,11 +5,6 @@ import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import kotlin.math.abs
 import kotlin.math.hypot
 
-/**
- * Converts a stream of MediaPipe hand landmarks into one-shot directional gestures.
- * The engine is intentionally stateless with respect to Android UI and can be tested
- * with synthetic landmark streams without opening the camera.
- */
 class HandGestureEngine(
     private var movementThreshold: Float = GesturePreferences.DEFAULT_SENSITIVITY,
     private var cooldownMs: Long = GesturePreferences.DEFAULT_COOLDOWN_MS,
@@ -43,18 +38,17 @@ class HandGestureEngine(
     private var frameCount = 0
     private var rejectedFrameCount = 0
 
-    private val unlockStillnessMs = 380L
+    private val unlockStillnessMs = 240L
     private val handLostResetMs = 500L
     private val minimumSamples = 2
     private val maximumStrokeDurationMs = 1_500L
-    private val releaseDistance = 0.018f
-    private val minimumAxisRatio = 1.12f
+    private val releaseDistance = 0.025f
+    private val minimumAxisRatio = 1.05f
 
     init {
         updateConfiguration(movementThreshold, cooldownMs, requireOpenPalm)
     }
 
-    /** Update settings while the service is running; all numeric values are clamped. */
     @Synchronized
     fun updateConfiguration(
         threshold: Float,
@@ -72,7 +66,6 @@ class HandGestureEngine(
         requireOpenPalm = openPalmRequired
     }
 
-    /** Main input function. Pass the first detected hand's 21 normalized landmarks. */
     @Synchronized
     fun processLandmarks(
         landmarks: List<NormalizedLandmark>,
@@ -93,7 +86,6 @@ class HandGestureEngine(
         return processPoint(center, nowMs)
     }
 
-    /** A convenience entry point for unit tests or alternate landmark detectors. */
     @Synchronized
     fun processPoint(point: Point, nowMs: Long = SystemClock.elapsedRealtime()): GestureEvent? {
         if (!point.x.isFinite() || !point.y.isFinite()) {
@@ -205,10 +197,6 @@ class HandGestureEngine(
         return Point(x / indices.size, y / indices.size)
     }
 
-    /**
-     * The detector only returns hand landmarks, but requiring an open hand further
-     * suppresses accidental triggers from partially occluded hands or curled fingers.
-     */
     private fun isOpenPalm(landmarks: List<NormalizedLandmark>): Boolean {
         val wrist = pointAt(landmarks, 0) ?: return false
         val fingerPairs = arrayOf(
@@ -240,13 +228,10 @@ class HandGestureEngine(
     }
 
     private fun onRejectedHand(nowMs: Long) {
-        // A closed or uncertain hand must never inherit the previous open-palm stroke.
-        // Re-baselining avoids treating the position jump on the next open frame as a swipe.
         resetStroke()
         stableSinceMs = nowMs
     }
-
-    /** Called by the camera analyzer when no hand is present in the current frame. */
+    
     @Synchronized
     fun onNoHand(nowMs: Long = SystemClock.elapsedRealtime()) {
         if (lastSeenAtMs == 0L || nowMs - lastSeenAtMs >= handLostResetMs) {
