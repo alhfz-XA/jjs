@@ -119,15 +119,15 @@ class GestureAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return false
         val metrics = readDisplayMetrics() ?: return false
         val centerX = metrics.widthPixels * 0.5f
-        val upperY = metrics.heightPixels * 0.34f
-        val lowerY = metrics.heightPixels * 0.70f
+        val upperY = metrics.heightPixels * 0.18f
+        val lowerY = metrics.heightPixels * 0.8f
         val startY = if (scrollTowardTop) lowerY else upperY
         val endY = if (scrollTowardTop) upperY else lowerY
         val path = Path().apply {
             moveTo(centerX, startY)
             lineTo(centerX, endY)
         }
-        val stroke = GestureDescription.StrokeDescription(path, 0L, 360L)
+        val stroke = GestureDescription.StrokeDescription(path, 0L, 240L)
         val description = GestureDescription.Builder().addStroke(stroke).build()
         return try {
             dispatchGesture(
