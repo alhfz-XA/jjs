@@ -1,0 +1,106 @@
+name: Build MotionFlow APK (revised)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: motionflow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile, test, and sign debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Show toolchain
+        run: |
+          java -version
+          gradle --version
+
+      - name: Validate project structure and source requirements
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s settings.gradle.kts
+          test -s build.gradle.kts
+          test -s app/build.gradle.kts
+          test -s app/src/main/AndroidManifest.xml
+          test -s app/src/main/java/com/motionflow/airgesture/MainActivity.kt
+          test -s app/src/main/java/com/motionflow/airgesture/service/MotionFlowCameraService.kt
+          test -s app/src/main/java/com/motionflow/airgesture/gesture/HandGestureEngine.kt
+          test -s app/src/main/res/xml/accessibility_service_config.xml
+          test -s .github/workflows/build.yml
+          while IFS= read -r -d '' file; do
+            count=$(grep -cve '^[[:space:]]*$' "$file" || true)
+            if [ "$count" -lt 200 ]; then
+              echo "Source requirement failed: $file has $count non-empty lines (minimum 200)."
+              exit 1
+            fi
+          done < <(find app/src -type f -name '*.kt' -print0)
+          echo "Project structure and Kotlin source line checks passed."
+
+      - name: Build and run unit tests
+        run: gradle --no-daemon --stacktrace clean testDebugUnitTest assembleDebug
+
+      - name: Verify APK contents and signature; calculate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "Android SDK path is not configured on this runner."
+            exit 1
+          fi
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+          if ! unzip -l "$APK" | grep -q 'assets/hand_landmarker.task'; then
+            echo "Hand Landmarker model is missing from the APK."
+            exit 1
+          fi
+          sha256sum "$APK" > checksums.sha256
+          echo "APK verified and model asset found: $APK"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotionFlow-debug-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            checksums.sha256
+          if-no-files-found: error
+          retention-days: 14
+          
