@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MotionFlow</string>
+    <string name="accessibility_description">Performs directional gesture actions selected in MotionFlow. It does not read screen text or window content.</string>
+</resources>
