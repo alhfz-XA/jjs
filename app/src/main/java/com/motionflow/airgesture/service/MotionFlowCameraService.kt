@@ -126,9 +126,9 @@ class MotionFlowCameraService : LifecycleService() {
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.VIDEO)
             .setNumHands(1)
-            .setMinHandDetectionConfidence(0.58f)
-            .setMinHandPresenceConfidence(0.58f)
-            .setMinTrackingConfidence(0.58f)
+            .setMinHandDetectionConfidence(0.45f)
+            .setMinHandPresenceConfidence(0.45f)
+            .setMinTrackingConfidence(0.45f)
             .build()
         handLandmarker = HandLandmarker.createFromOptions(this, options)
         updateNotification("Hand tracking ready")
@@ -139,7 +139,7 @@ class MotionFlowCameraService : LifecycleService() {
         val provider = cameraProvider ?: return
         val executor = cameraExecutor ?: return
         val analysis = ImageAnalysis.Builder()
-            .setTargetResolution(Size(320, 240))
+            .setTargetResolution(Size(640, 480))
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
             .build()
@@ -167,7 +167,7 @@ class MotionFlowCameraService : LifecycleService() {
     private fun analyzeFrame(image: ImageProxy) {
         frameCounter++
         val now = SystemClock.elapsedRealtime()
-        val minimumFrameInterval = 125L
+        val minimumFrameInterval = 85L
         if (now - lastInferenceAtMs < minimumFrameInterval) {
             image.close()
             return
