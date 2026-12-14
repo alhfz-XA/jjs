@@ -28,7 +28,7 @@ object GesturePreferences {
     private const val KEY_DOWN_ACTION = "action_down"
 
     const val DEFAULT_SENSITIVITY = 0.16f
-    const val MIN_SENSITIVITY = 0.6f
+    const val MIN_SENSITIVITY = 0.06f
     const val MAX_SENSITIVITY = 0.22f
     const val DEFAULT_COOLDOWN_MS = 900L
     const val MIN_COOLDOWN_MS = 500L
