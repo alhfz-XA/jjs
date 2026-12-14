@@ -39,11 +39,11 @@ class HandGestureEngine(
     private var rejectedFrameCount = 0
 
     private val unlockStillnessMs = 300L
-    private val handLostResetMs = 700L
-    private val minimumSamples = 2
+    private val handLostResetMs = 500L
+    private val minimumSamples = 1
     private val maximumStrokeDurationMs = 1_500L
     private val releaseDistance = 0.014f
-    private val minimumAxisRatio = 1.05f
+    private val minimumAxisRatio = 1.10f
 
     init {
         updateConfiguration(movementThreshold, cooldownMs, requireOpenPalm)
